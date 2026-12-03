@@ -1,6 +1,4 @@
-use core::{
-    ffi::{CStr},
-};
+use core::ffi::CStr;
 #[cfg(feature = "std")]
 use std::path::Path;
 
@@ -200,4 +198,3 @@ impl From<TRRBTDocument> for BehaviorTree {
         }
     }
 }
-

@@ -1,5 +1,10 @@
 use crate::prelude::*;
-use alloc::{collections::BTreeSet, ffi::CString, rc::Rc, str::FromStr};
+use alloc::{
+    collections::{BTreeSet, VecDeque},
+    ffi::CString,
+    rc::Rc,
+    str::FromStr,
+};
 use derive_more::Debug;
 use rand::{Rng, seq::IteratorRandom};
 
@@ -67,10 +72,10 @@ impl StackState {
     }
 }
 
-impl<'a> From<&'a Source> for StackState {
-    fn from(value: &'a Source) -> Self {
+impl<'a> From<&'a NodeAction> for StackState {
+    fn from(value: &'a NodeAction) -> Self {
         use NodeAction as N;
-        match value.action() {
+        match value {
             N::LoopUntilAll => Self::LoopUntilAll {
                 any_success: false,
                 all_failed: true,
@@ -120,6 +125,12 @@ impl<'a> From<&'a Source> for StackState {
                 todo!("No StackState for {a:?} yet");
             }
         }
+    }
+}
+
+impl<'a> From<&'a Source> for StackState {
+    fn from(value: &'a Source) -> Self {
+        From::from(value.action())
     }
 }
 
@@ -241,6 +252,7 @@ impl Frame {
         board: &mut TRRBTPattern,
         transform_stack: &mut TransformStack,
         rng: &mut R,
+        transforms_list: Option<Vec<Box<[Transform]>>>,
     ) -> Result<Eval, IError>
     where
         R: Rng,
@@ -448,7 +460,8 @@ impl Frame {
             )),
 
             N::Player { pid } => {
-                let plwr = self.collect_player_rewrites(board, transform_stack, rng)?;
+                let transform_lists = transforms_list.unwrap();
+                let plwr = self.collect_player_rewrites(board, transform_lists)?;
                 Ok(if plwr.is_empty() {
                     Eval::Finished(false)
                 } else {
@@ -518,90 +531,113 @@ impl Frame {
         }
     }
 
-    fn collect_player_rewrites<R: Rng>(
+    fn collect_player_rewrites(
         &self,
         board: &mut TRRBTPattern,
-        transform_stack: &mut TransformStack,
-        rng: &mut R,
+        mut transforms_list: Vec<Box<[Transform]>>,
     ) -> Result<PlayerChoices, IError> {
-        use NodeAction as N;
         let mut matches = PlayerChoices::default();
         let tree = self.source.tree();
-        let mut virtual_stack = vec![];
-        for child in self.source.children() {
-            let checked_action = tree.get_node_action(child);
 
-            loop {
-                match checked_action {
-                    action if matches!(action, N::Rewrite { .. }) => {
-                        let Some(NodeAction::Rewrite { lhs, rhs }) =
-                            transform_stack.apply_transforms(action.clone())
-                        else {
-                            break;
-                        };
-                        matches.insert((lhs.clone(), rhs.clone()), board.matches(&lhs).collect());
-                        virtual_stack.clear();
-                        break;
-                    }
-                    action if action.is_transform() => {
-                        if virtual_stack.is_empty() {
-                            let transformed = transform_stack
-                                .apply_transforms(tree.get_node_action(child).clone())
-                                .unwrap();
-                            virtual_stack.push(Self::from_source(Source::Transform {
-                                tree: tree.clone(),
-                                transformed,
-                                original_index: child,
-                            }));
-                        }
+        // navigate backwards up the tree to collect all possible rewrites our branch is under
+        println!("Transforms list: {:?}", transforms_list);
 
-                        if let Some(top) = virtual_stack.last_mut() {
-                            match top.evaluate(board, transform_stack, rng)? {
-                                Eval::Push(node_index) => {
-                                    let Some(transformed) = transform_stack
-                                        .apply_transforms(tree.get_node_action(node_index).clone())
-                                    else {
-                                        break;
-                                    };
-
-                                    if let NodeAction::Rewrite { lhs, rhs } = &transformed {
-                                        matches.insert(
-                                            (lhs.clone(), rhs.clone()),
-                                            board.matches(lhs).collect(),
-                                        );
-                                        break;
-                                    } else if !transformed.is_transform() {
-                                        return Err(IError::BadPlayerChild(
-                                            node_index,
-                                            transformed,
-                                        ));
-                                    }
-
-                                    let frame = Self::from_source(Source::Transform {
-                                        tree: tree.clone(),
-                                        transformed,
-                                        original_index: node_index,
-                                    });
-
-                                    virtual_stack.push(frame);
-                                }
-                                Eval::TransformFinished => {
-                                    transform_stack.reset_seen();
-                                    virtual_stack.pop();
-                                }
-                                e => unreachable!(
-                                    "Non-transform eval result: {e:?}, stack top was {:?}",
-                                    top
-                                ),
-                            }
-                        }
-                    }
-                    a => return Err(IError::BadPlayerChild(child, a.clone())),
-                }
-            }
+        for child in tree.get_node_neighbors(self.source_index()) {
+            self.transform_player_rewrites(
+                board,
+                &tree,
+                &mut transforms_list,
+                child,
+                &mut matches,
+            )?;
         }
 
         Ok(matches)
+    }
+
+    fn transform_player_rewrites(
+        &self,
+        board: &mut TRRBTPattern,
+        tree: &Rc<BehaviorTree>,
+        transforms_list: &mut Vec<Box<[Transform]>>,
+        source_index: NodeIndex,
+        choices: &mut PlayerChoices,
+    ) -> Result<(), IError> {
+        use NodeAction as N;
+        match tree.get_node_action(source_index) {
+            action if matches!(action, N::Rewrite { .. }) => {
+                let mut transform_indices: Vec<usize> =
+                    (0..transforms_list.len()).map(|_| 0).collect();
+                'transformations: loop {
+                    let mut transformed = action.clone();
+                    for (i, transform_index) in transform_indices.iter_mut().enumerate().rev() {
+                        let transform_sequence = &transforms_list[i];
+                        let transform = &transform_sequence[*transform_index];
+
+                        let old = transformed;
+                        transformed = transform.apply(&old).unwrap();
+                        println!(
+                            "Applied transform: ({:?})({:?}) -> {:?}",
+                            transform, old, transformed
+                        );
+                    }
+                    println!("");
+
+                    let N::Rewrite { lhs, rhs } = transformed else {
+                        unreachable!();
+                    };
+                    choices.insert((lhs.clone(), rhs.clone()), board.matches(&lhs).collect());
+
+                    let mut pos = 0;
+                    loop {
+                        if pos == transform_indices.len() {
+                            break 'transformations;
+                        }
+                        transform_indices[pos] += 1;
+                        if transform_indices[pos] < transforms_list[pos].len() {
+                            break;
+                        }
+                        transform_indices[pos] = 0;
+                        pos += 1;
+                    }
+                }
+            }
+            N::XLink { target } => {
+                self.transform_player_rewrites(
+                    board,
+                    tree,
+                    transforms_list,
+                    tree.get_node_by_id(target).ok_or(IError::BadLink {
+                        target: target.to_owned(),
+                    })?,
+                    choices,
+                )?;
+            }
+            action if action.is_transform() => {
+                match StackState::from(action) {
+                    StackState::Transform {
+                        transforms_list: list,
+                        ..
+                    } => {
+                        transforms_list.push(list);
+                        for transform_child in tree.get_node_neighbors(source_index) {
+                            self.transform_player_rewrites(
+                                board,
+                                tree,
+                                transforms_list,
+                                transform_child,
+                                choices,
+                            )?;
+                        }
+                        transforms_list.pop();
+                    }
+                    _ => unreachable!(),
+                };
+            }
+            a => return Err(IError::BadPlayerChild(source_index, a.clone())),
+        }
+
+        Ok(())
     }
 
     pub fn child_finished(&mut self, succeeded: bool, untransformed: bool) -> Option<bool> {

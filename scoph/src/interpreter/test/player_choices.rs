@@ -150,7 +150,7 @@ fn test_tic_tac_toe_row_race() -> Result<()> {
 }
 
 #[test]
-fn test_player_choice_rotate_all() -> Result<()> {
+fn test_player_choice_outer_transforms() -> Result<()> {
     const GAME: &str = r#"
     {
         "name":"",
@@ -180,7 +180,7 @@ fn test_player_choice_rotate_all() -> Result<()> {
 
     let mut intrp = Interpreter::new(BehaviorTree::load_from_json_text(GAME)?);
 
-    intrp.run_full(&mut Printer)?;
+    intrp.run_full(&mut Dummy)?;
 
     let x_row = TRRBTPattern::from([("main", [["X", "X", "X"]])]);
     let us_row = TRRBTPattern::from([("main", [["_", "_", "_"]])]);

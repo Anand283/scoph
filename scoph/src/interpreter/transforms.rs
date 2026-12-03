@@ -86,6 +86,7 @@ fn chars_transform(
     }
 }
 
+#[derive(Debug)]
 pub enum TError {
     Patternless,
     Charless,
