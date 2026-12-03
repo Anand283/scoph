@@ -149,4 +149,62 @@ fn test_tic_tac_toe_row_race() -> Result<()> {
     Ok(())
 }
 
-use crate::prelude::*;
+#[test]
+fn test_player_choice_rotate_all() -> Result<()> {
+    const GAME: &str = r#"
+    {
+        "name":"",
+        "desc":"",
+        "tree":{"type":"order","children":[
+        {
+            "type": "set-board",
+            "comment": "",
+            "nid": "",
+            "pattern": {
+                "main": [
+                    ["X", "X", "X"],
+                    ["X", "X", "X"],
+                    ["X", "X", "X"]
+                ]
+            }
+        },
+        {
+            "type":"x-spin",
+            "comment":"",
+            "nid":"",
+            "children":[{"type":"x-skew","comment":"","nid":"","children":[{"type":"player","comment":"","nid":"", "pid": "Jeremy","children":[{"type":"rewrite","comment":"","nid":"","button":"","lhs":{"main":[["X","X","X"]]},"rhs":{"main":[["_","_","_"]]}}]}],"remorig":false}],
+            "remorig":false
+        }],"nid":"","comment":""}
+    }
+    "#;
+
+    let mut intrp = Interpreter::new(BehaviorTree::load_from_json_text(GAME)?);
+
+    intrp.run_full(&mut Printer)?;
+
+    let x_row = TRRBTPattern::from([("main", [["X", "X", "X"]])]);
+    let us_row = TRRBTPattern::from([("main", [["_", "_", "_"]])]);
+    assert_eq!(
+        intrp.player_choices,
+        Some((
+            "Jeremy".into(),
+            PlayerChoices::from([
+                (
+                    (x_row.clone(), us_row.clone()),
+                    vec![(0, 0), (0, 1), (0, 2)]
+                ),
+                (
+                    (x_row.rotated_90(), us_row.rotated_90()),
+                    vec![(0, 0), (1, 0), (2, 0)]
+                ),
+                ((x_row.skewed(), us_row.skewed()), vec![(0, 0)]),
+                (
+                    (x_row.skewed().rotated_90(), us_row.skewed().rotated_90()),
+                    vec![(0, 0)]
+                ),
+            ])
+        ))
+    );
+
+    Ok(())
+}

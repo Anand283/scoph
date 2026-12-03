@@ -84,7 +84,9 @@ impl TRRBTPattern {
                         self_data
                             .view((x, y), (x + other_width, y + other_height))
                             .cells()
-                            .eq(other_data.cells())
+                            // .eq(other_data.cells())
+                            .zip(other_data.cells())
+                            .all(|(sc, oc)| oc == c"." || sc == oc)
                     })
                 }) {
                     coords.push((x, y));
