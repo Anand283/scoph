@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 use serde_with::{NoneAsEmptyString, serde_as};
 
 pub use choice::{MatchCoords, PlayerChoices, Rewrite};
-pub use tree::{BehaviorTree, NodeIndex};
 pub use pattern::TRRBTPattern;
+pub use tree::{BehaviorTree, NodeIndex};
 #[cfg(test)]
 mod test;
 
@@ -248,5 +248,9 @@ impl NodeAction {
                 | Self::XSwap { .. },
             // TODO: finish others
         )
+    }
+
+    pub fn is_player(&self) -> bool {
+        matches!(self, Self::Player { .. })
     }
 }

@@ -212,12 +212,12 @@ fn test_loop_that_should_end() -> Result<()> {
                     "comment": "",
                     "pattern": {
                         "main": [
-                            [".", ".", ".", ".", ".", "."],
-                            [".", ".", ".", ".", ".", "."],
-                            [".", ".", ".", ".", ".", "."],
-                            [".", ".", ".", ".", ".", "."],
-                            [".", ".", ".", ".", ".", "."],
-                            [".", ".", ".", ".", ".", "."]
+                            ["_", "_", "_", "_", "_", "_"],
+                            ["_", "_", "_", "_", "_", "_"],
+                            ["_", "_", "_", "_", "_", "_"],
+                            ["_", "_", "_", "_", "_", "_"],
+                            ["_", "_", "_", "_", "_", "_"],
+                            ["_", "_", "_", "_", "_", "_"]
                         ]
                     }
                 },
@@ -232,7 +232,7 @@ fn test_loop_that_should_end() -> Result<()> {
                             "comment": "",
                             "lhs": {
                                 "main": [
-                                    ["."]
+                                    ["_"]
                                 ]
                             },
                             "rhs": {
@@ -248,7 +248,7 @@ fn test_loop_that_should_end() -> Result<()> {
     }
     "#;
 
-    let expected_start_pattern: TRRBTPattern = TRRBTPattern::from([("main", [["."; 6]; 6])]);
+    let expected_start_pattern: TRRBTPattern = TRRBTPattern::from([("main", [["_"; 6]; 6])]);
 
     let expected_final_pattern: TRRBTPattern = TRRBTPattern::from([("main", [["X"; 6]; 6])]);
 

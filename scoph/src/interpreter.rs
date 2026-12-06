@@ -14,8 +14,8 @@ pub use visitor::StackFrameInfo;
 pub use visitor::Visitor;
 
 use crate::common::BehaviorTree;
-use crate::prelude::*;
 use crate::common::NodeIndex;
+use crate::prelude::*;
 
 use transforms::TransformStack;
 
@@ -193,8 +193,33 @@ impl Interpreter {
 
         // peek at the top of the call stack, perform node actions to the tree/board. Provide a
         // call result indicating if the node succeeded.
+        let transforms_on_stack = if self
+            .execution_stack
+            .last()
+            .is_some_and(|f| f.action().is_player())
+        {
+            Some(
+                self.execution_stack
+                    .iter()
+                    .filter_map(|frame| match frame.state() {
+                        stack::StackState::Transform {
+                            transforms_list, ..
+                        } => Some(transforms_list.clone()),
+                        _ => None,
+                    })
+                    .collect(),
+            )
+        } else {
+            None
+        };
+
         let call_result = if let Some(call) = self.execution_stack.last_mut() {
-            call.evaluate(&mut self.board, &mut self.transform_stack, &mut self.rng)?
+            call.evaluate(
+                &mut self.board,
+                &mut self.transform_stack,
+                &mut self.rng,
+                transforms_on_stack,
+            )?
         } else {
             // stack is empty
             if self.outcome.is_none() {
@@ -331,4 +356,3 @@ impl Interpreter {
         (w as u32, h as u32)
     }
 }
-

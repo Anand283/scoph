@@ -54,6 +54,12 @@ impl IntoIterator for PlayerChoices {
     }
 }
 
+impl<const N: usize> From<[(Rewrite, Vec<Coordinate>); N]> for PlayerChoices {
+    fn from(value: [(Rewrite, Vec<Coordinate>); N]) -> Self {
+        Self(value.into_iter().collect())
+    }
+}
+
 impl<const N: usize, const O: usize> From<[(Rewrite, [Coordinate; O]); N]> for PlayerChoices {
     fn from(value: [(Rewrite, [Coordinate; O]); N]) -> Self {
         Self(
