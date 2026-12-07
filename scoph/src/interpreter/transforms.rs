@@ -15,6 +15,7 @@ pub enum Transform {
     Mirror,
     Flipped,
     SwapOnly(String, String),
+    ReplaceOnly(String, String),
     Link(Rc<BehaviorTree>, String),
 }
 
@@ -111,6 +112,11 @@ impl Transform {
                 orig,
                 |pid| pid.swap_chars(what, with),
                 |pattern| pattern.swap_chars(what, with),
+            ),
+            Self::ReplaceOnly(what, with) => chars_transform(
+                orig,
+                |pid| pid.replace_chars(what, with),
+                |pattern| pattern.replace_chars(what, with),
             ),
             Self::Link(tree, target_id) => {
                 let target_index = tree.get_node_by_id(target_id).ok_or(TError::BadLink)?;

@@ -177,6 +177,12 @@ fn test_swap_only_on_pattern_single_char_to_many_char() {
 }
 
 #[test]
+fn test_replace_on_single_char() {
+    let og = TRRBTPattern::from([("main", [["O", "X", "O"], ["O", "X", "O"], ["O", "X", "O"]])]);
+    assert_eq!(og.replace_chars("X", "O"), TRRBTPattern::filled("O", 3, 3));
+}
+
+#[test]
 fn test_append_rows_too_small() -> Result<()> {
     let mut pat = TRRBTPattern::from([(
         "main",
@@ -336,4 +342,3 @@ fn test_flipped() {
         TRRBTPattern::from([("main", [["a", "b", "c"], ["x", "y", "z"]])])
     );
 }
-

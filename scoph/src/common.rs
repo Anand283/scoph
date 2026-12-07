@@ -23,6 +23,12 @@ impl PlayerId {
         let r = swap_chars(self.0.to_str().unwrap(), what, with);
         Self(CString::from_str(r.as_str()).expect("Should replace into a valid string"))
     }
+
+    /// Only replaces instances of [what] w/ [with]
+    pub fn replace_chars(&self, what: &str, with: &str) -> Self {
+        let r = replace_chars(self.0.to_str().unwrap(), what, with);
+        Self(CString::from_str(r.as_str()).expect("Should replace into a valid string"))
+    }
 }
 
 #[cfg(test)]
@@ -34,6 +40,15 @@ mod pid_test {
     fn test_swap_chars() {
         let x: PlayerId = "X".into();
         assert_eq!(x.swap_chars("X", "Y"), PlayerId::from("Y"));
+    }
+
+    #[test]
+    fn test_replace_chars() {
+        let x: PlayerId = "THISXITSX".into();
+        assert_eq!(
+            x.replace_chars("X", "TIME"),
+            PlayerId::from("THISTIMEITSTIME")
+        );
     }
 }
 
@@ -59,6 +74,26 @@ pub fn swap_chars(source: &str, what: &str, with: &str) -> String {
         {
             out.push_str(what);
             i += with.len();
+        } else {
+            out.push_str(&source[i..(i + 1)]);
+            i += 1;
+        }
+    }
+
+    out
+}
+
+/// Replaces every occurence of `what` in `source` with `with`
+pub fn replace_chars(source: &str, what: &str, with: &str) -> String {
+    let mut out = String::new();
+
+    let mut i = 0;
+    while i < source.len() {
+        if source.len().checked_sub(what.len()).is_some_and(|l| i <= l)
+            && &source[i..(i + what.len())] == what
+        {
+            out.push_str(with);
+            i += what.len();
         } else {
             out.push_str(&source[i..(i + 1)]);
             i += 1;
@@ -247,7 +282,8 @@ impl NodeAction {
                 | Self::XLink { .. }
                 | Self::XSwap { .. }
                 | Self::XMirror { .. }
-                | Self::XFlip { .. },
+                | Self::XFlip { .. }
+                | Self::XReplace { .. },
             // TODO: finish others
         )
     }

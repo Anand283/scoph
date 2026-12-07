@@ -11,7 +11,7 @@ use serde::{
 
 use toodee::{Coordinate, CopyOps, TooDee, TooDeeOps, TooDeeOpsMut};
 
-use crate::common::swap_chars;
+use crate::common::{replace_chars, swap_chars};
 use crate::interpreter::IError;
 
 use alloc::ffi::CString;
@@ -259,6 +259,36 @@ impl TRRBTPattern {
                                 .into_iter()
                                 .map(|cell| {
                                     CString::from_str(&swap_chars(
+                                        cell.to_str().unwrap(),
+                                        what,
+                                        with,
+                                    ))
+                                    .expect("Replaced into valid UTF-8")
+                                })
+                                .collect(),
+                        ),
+                    )
+                })
+                .collect(),
+        )
+    }
+
+    /// Only replaces instances of [what] w/ [with]
+    pub fn replace_chars(&self, what: &str, with: &str) -> Self {
+        Self(
+            self.0
+                .iter()
+                .map(|(layer_name, layer_data)| {
+                    let (w, h) = layer_data.size();
+                    (
+                        layer_name.to_owned(),
+                        TooDee::from_vec(
+                            w,
+                            h,
+                            layer_data
+                                .into_iter()
+                                .map(|cell| {
+                                    CString::from_str(&replace_chars(
                                         cell.to_str().unwrap(),
                                         what,
                                         with,

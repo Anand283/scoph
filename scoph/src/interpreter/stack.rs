@@ -123,6 +123,17 @@ impl<'a> From<&'a NodeAction> for StackState {
                 [Transform::SwapOnly(what.clone(), with.clone())],
                 false,
             ),
+            N::XReplace { what, withs } => {
+                let mut transforms_list = Vec::new();
+                for with in withs {
+                    transforms_list.push(Transform::ReplaceOnly(what.clone(), with.clone()));
+                }
+                StackState::Transform {
+                    transforms_list: transforms_list.into_boxed_slice(),
+                    transform: 0,
+                    random_attempts: None,
+                }
+            }
             a => {
                 todo!("No StackState for {a:?} yet");
             }
