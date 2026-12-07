@@ -12,6 +12,8 @@ pub enum Transform {
     Rotate180,
     Rotate270,
     Skew,
+    Mirror,
+    Flipped,
     SwapOnly(String, String),
     Link(Rc<BehaviorTree>, String),
 }
@@ -103,6 +105,8 @@ impl Transform {
                 pattern.rotated_90().rotated_90().rotated_90()
             }),
             Self::Skew => pattern_transform(orig, TRRBTPattern::skewed),
+            Self::Mirror => pattern_transform(orig, TRRBTPattern::mirrored),
+            Self::Flipped => pattern_transform(orig, TRRBTPattern::flipped),
             Self::SwapOnly(what, with) => chars_transform(
                 orig,
                 |pid| pid.swap_chars(what, with),

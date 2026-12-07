@@ -114,6 +114,8 @@ impl<'a> From<&'a NodeAction> for StackState {
                 ],
                 false,
             ),
+            &N::XMirror { remorig } => Self::make_transform(remorig, [Transform::Mirror], false),
+            &N::XFlip { remorig } => Self::make_transform(remorig, [Transform::Flipped], false),
             N::XIdent => Self::make_transform(true, [Transform::Ident], false),
             N::XLink { .. } => Self::TransformLink { copied: false },
             N::XSwap { what, with } => Self::make_transform(

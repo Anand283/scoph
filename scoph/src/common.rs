@@ -245,7 +245,9 @@ impl NodeAction {
                 | Self::XSpin { .. }
                 | Self::XIdent
                 | Self::XLink { .. }
-                | Self::XSwap { .. },
+                | Self::XSwap { .. }
+                | Self::XMirror { .. }
+                | Self::XFlip { .. },
             // TODO: finish others
         )
     }
