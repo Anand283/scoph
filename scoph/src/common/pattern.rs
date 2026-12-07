@@ -1,6 +1,6 @@
 use alloc::collections::BTreeMap;
-use core::marker::PhantomData;
 use core::str::FromStr;
+use core::{alloc::Layout, marker::PhantomData};
 
 use crate::prelude::*;
 use itertools::Itertools;
@@ -273,6 +273,38 @@ impl TRRBTPattern {
         )
     }
 
+    pub fn mirrored(&self) -> Self {
+        let mut out = LayersAndPatterns::new();
+
+        for (layer_name, data) in self.0.iter() {
+            let mut mirrored_data = TooDee::with_capacity(data.num_cols() * data.num_rows());
+
+            for row in data.rows().rev() {
+                mirrored_data.push_row(row.iter().map(ToOwned::to_owned));
+            }
+
+            out.insert(layer_name.to_owned(), mirrored_data);
+        }
+
+        Self(out)
+    }
+
+    pub fn flipped(&self) -> Self {
+        let mut out = LayersAndPatterns::new();
+
+        for (layer_name, data) in self.0.iter() {
+            let mut mirrored_data = TooDee::with_capacity(data.num_cols() * data.num_rows());
+
+            for i in (0..data.num_cols()).rev() {
+                mirrored_data.push_col(data.col(i).rev().map(ToOwned::to_owned));
+            }
+
+            out.insert(layer_name.to_owned(), mirrored_data);
+        }
+
+        Self(out)
+    }
+
     /// Mirrors the columns of a pattern into a new one. If `centered` is true, the last column will
     /// not be duplicated.
     ///
@@ -281,7 +313,7 @@ impl TRRBTPattern {
     ///     - x y => x y y x
     ///     centered: true
     ///     - x y => x y x
-    pub fn col_mirror(&self, centered: bool) -> Self {
+    pub fn col_mirror_across_axis(&self, centered: bool) -> Self {
         let mut out = LayersAndPatterns::new();
 
         for (layer_name, data) in self.0.iter() {
@@ -315,7 +347,7 @@ impl TRRBTPattern {
     ///     - x / y => x / y / y / x
     ///     centered: true
     ///     - x / y => x / y / x
-    pub fn row_mirror(&self, centered: bool) -> Self {
+    pub fn row_mirror_across_axis(&self, centered: bool) -> Self {
         let mut out = LayersAndPatterns::new();
         for (layer_name, data) in self.0.iter() {
             let mut mirrored_data = TooDee::with_capacity(

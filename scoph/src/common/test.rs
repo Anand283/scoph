@@ -320,39 +320,57 @@ fn test_append_colmuns_too_big() -> Result<()> {
 }
 
 #[test]
-fn test_row_mirror_not_centered() {
+fn test_mirrored() {
     let pat = TRRBTPattern::from([("main", [["x", "x"], ["y", "y"]])]);
     assert_eq!(
-        pat.row_mirror(false),
+        pat.mirrored(),
+        TRRBTPattern::from([("main", [["y", "y"], ["x", "x"]])])
+    );
+}
+
+#[test]
+fn test_flipped() {
+    let pat = TRRBTPattern::from([("main", [["x", "y", "z"], ["x", "y", "z"]])]);
+    assert_eq!(
+        pat.flipped(),
+        TRRBTPattern::from([("main", [["z", "y", "x"], ["z", "y", "x"]])])
+    );
+}
+
+#[test]
+fn test_row_mirror_not_centered_across_axis() {
+    let pat = TRRBTPattern::from([("main", [["x", "x"], ["y", "y"]])]);
+    assert_eq!(
+        pat.row_mirror_across_axis(false),
         TRRBTPattern::from([("main", [["x", "x"], ["y", "y"], ["y", "y"], ["x", "x"],])])
     );
 }
 
 #[test]
-fn test_row_mirror_centered() {
+fn test_row_mirror_centered_across_axis() {
     let pat = TRRBTPattern::from([("main", [["x", "x"], ["y", "y"]])]);
     assert_eq!(
-        pat.row_mirror(true),
+        pat.row_mirror_across_axis(true),
         TRRBTPattern::from([("main", [["x", "x"], ["y", "y"], ["x", "x"],])])
     );
 }
 
 #[test]
-fn test_col_mirror_not_centered() {
+fn test_col_mirror_not_centered_across_axis() {
     let pat = TRRBTPattern::from([("main", [["x", "y"], ["x", "y"]])]);
 
     assert_eq!(
-        pat.col_mirror(false),
+        pat.col_mirror_across_axis(false),
         TRRBTPattern::from([("main", [["x", "y", "y", "x"], ["x", "y", "y", "x"],])])
     );
 }
 
 #[test]
-fn test_col_mirror_centered() {
+fn test_col_mirror_centered_across_axis() {
     let pat = TRRBTPattern::from([("main", [["x", "y"], ["x", "y"]])]);
 
     assert_eq!(
-        pat.col_mirror(true),
+        pat.col_mirror_across_axis(true),
         TRRBTPattern::from([("main", [["x", "y", "x"], ["x", "y", "x"],])])
     );
 }

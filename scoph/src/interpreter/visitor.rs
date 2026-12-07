@@ -129,6 +129,8 @@ pub trait Visitor {
         }
     }
 
+    /// Presents the available rewrite choices to the player when the interpreter pushes a player
+    /// node
     fn present_choices(&mut self, player_id: &PlayerId, choices: &PlayerChoices) {
         #[cfg(feature = "std")]
         {
