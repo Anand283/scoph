@@ -134,6 +134,16 @@ fn test_x_swap_only_with_x_link() -> Result<()> {
 }
 
 #[test]
+fn test_x_replace() -> Result<()> {
+    let mut intrp = Interpreter::new(BehaviorTree::load_from_json_file(
+        "../games/tests/x-replace.json",
+    )?);
+    intrp.run::<_, StackTraceOnly>(&mut Printer)?;
+    assert_eq!(intrp.outcome(), Some(&Outcome::Win("Jeremy".into())));
+    Ok(())
+}
+
+#[test]
 fn test_x_prune() -> Result<()> {
     let mut intrp = Interpreter::new(BehaviorTree::load_from_json_file(
         "../games/tests/x-prune.json",
@@ -142,5 +152,25 @@ fn test_x_prune() -> Result<()> {
 
     assert_eq!(intrp.outcome(), Some(&Outcome::Tie));
     assert_eq!(intrp.board, TRRBTPattern::from([("main", [[":-)"]])]));
+    Ok(())
+}
+
+#[test]
+fn test_x_mirror() -> Result<()> {
+    let mut intrp = Interpreter::new(BehaviorTree::load_from_json_file(
+        "../games/tests/x-mirror.json",
+    )?);
+    intrp.run::<_, Bare>(&mut Dummy)?;
+    assert_eq!(intrp.outcome(), Some(&Outcome::Win("Jeremy".into())));
+    Ok(())
+}
+
+#[test]
+fn test_x_flip() -> Result<()> {
+    let mut intrp = Interpreter::new(BehaviorTree::load_from_json_file(
+        "../games/tests/x-flip.json",
+    )?);
+    intrp.run::<_, Bare>(&mut Dummy)?;
+    assert_eq!(intrp.outcome(), Some(&Outcome::Win("Jeremy".into())));
     Ok(())
 }

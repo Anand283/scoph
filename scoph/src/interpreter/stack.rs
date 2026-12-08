@@ -114,6 +114,8 @@ impl<'a> From<&'a NodeAction> for StackState {
                 ],
                 false,
             ),
+            &N::XMirror { remorig } => Self::make_transform(remorig, [Transform::Mirror], false),
+            &N::XFlip { remorig } => Self::make_transform(remorig, [Transform::Flipped], false),
             N::XIdent => Self::make_transform(true, [Transform::Ident], false),
             N::XLink { .. } => Self::TransformLink { copied: false },
             N::XSwap { what, with } => Self::make_transform(
@@ -121,6 +123,17 @@ impl<'a> From<&'a NodeAction> for StackState {
                 [Transform::SwapOnly(what.clone(), with.clone())],
                 false,
             ),
+            N::XReplace { what, withs } => {
+                let mut transforms_list = Vec::new();
+                for with in withs {
+                    transforms_list.push(Transform::ReplaceOnly(what.clone(), with.clone()));
+                }
+                StackState::Transform {
+                    transforms_list: transforms_list.into_boxed_slice(),
+                    transform: 0,
+                    random_attempts: None,
+                }
+            }
             a => {
                 todo!("No StackState for {a:?} yet");
             }
@@ -540,8 +553,11 @@ impl Frame {
         let tree = self.source.tree();
 
         // navigate backwards up the tree to collect all possible rewrites our branch is under
+<<<<<<< HEAD
         //println!("Transforms list: {:?}", transforms_list);
 
+=======
+>>>>>>> upstream/master
         for child in tree.get_node_neighbors(self.source_index()) {
             self.transform_player_rewrites(
                 board,
@@ -576,12 +592,16 @@ impl Frame {
 
                         let old = transformed;
                         transformed = transform.apply(&old).unwrap();
+<<<<<<< HEAD
                         // println!(
                         //     "Applied transform: ({:?})({:?}) -> {:?}",
                         //     transform, old, transformed
                         // );
                     }
                     //println!("");
+=======
+                    }
+>>>>>>> upstream/master
 
                     let N::Rewrite { lhs, rhs } = transformed else {
                         unreachable!();

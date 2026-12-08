@@ -1,6 +1,6 @@
 use alloc::collections::BTreeMap;
-use core::marker::PhantomData;
 use core::str::FromStr;
+use core::{alloc::Layout, marker::PhantomData};
 
 use crate::prelude::*;
 use itertools::Itertools;
@@ -11,7 +11,7 @@ use serde::{
 
 use toodee::{Coordinate, CopyOps, TooDee, TooDeeOps, TooDeeOpsMut};
 
-use crate::common::swap_chars;
+use crate::common::{replace_chars, swap_chars};
 use crate::interpreter::IError;
 
 use alloc::ffi::CString;
@@ -50,6 +50,10 @@ impl TRRBTPattern {
                     .map(|s| s.iter().map(|cs| cs.to_str().unwrap())),
             )
         })
+    }
+
+    pub fn has_layer(&self, layer_name: &str) -> bool {
+        self.0.contains_key(layer_name)
     }
 
     /// Gets the size of patterns with their associated layers
@@ -105,7 +109,7 @@ impl TRRBTPattern {
         assert!(sw >= ow);
         assert!(sh >= oh);
 
-        for (layer_name, layer_data) in self.0.iter_mut() {
+        for (layer_name, layer_data) in self.0.iter_mut().filter(|(ln, _)| other.has_layer(ln)) {
             let other_data = other
                 .0
                 .get(layer_name)
@@ -273,32 +277,44 @@ impl TRRBTPattern {
         )
     }
 
-    /// Mirrors the columns of a pattern into a new one. If `centered` is true, the last column will
-    /// not be duplicated.
-    ///
-    /// ex:
-    ///     centered: false
-    ///     - x y => x y y x
-    ///     centered: true
-    ///     - x y => x y x
-    pub fn col_mirror(&self, centered: bool) -> Self {
+    /// Only replaces instances of [what] w/ [with]
+    pub fn replace_chars(&self, what: &str, with: &str) -> Self {
+        Self(
+            self.0
+                .iter()
+                .map(|(layer_name, layer_data)| {
+                    let (w, h) = layer_data.size();
+                    (
+                        layer_name.to_owned(),
+                        TooDee::from_vec(
+                            w,
+                            h,
+                            layer_data
+                                .into_iter()
+                                .map(|cell| {
+                                    CString::from_str(&replace_chars(
+                                        cell.to_str().unwrap(),
+                                        what,
+                                        with,
+                                    ))
+                                    .expect("Replaced into valid UTF-8")
+                                })
+                                .collect(),
+                        ),
+                    )
+                })
+                .collect(),
+        )
+    }
+
+    pub fn mirrored(&self) -> Self {
         let mut out = LayersAndPatterns::new();
 
         for (layer_name, data) in self.0.iter() {
-            let mut mirrored_data = TooDee::with_capacity(
-                (data.num_cols() * 2 - if centered { 1 } else { 0 }) * data.num_rows(),
-            );
+            let mut mirrored_data = TooDee::with_capacity(data.num_cols() * data.num_rows());
 
             for row in data.rows() {
-                let rows_iter = row.into_iter().chain({
-                    let mut mirrored_rows_iter = row.into_iter().rev();
-                    if centered {
-                        let _axis_cell = mirrored_rows_iter.next();
-                    }
-                    mirrored_rows_iter
-                });
-
-                mirrored_data.push_row(rows_iter.map(ToOwned::to_owned).collect_vec());
+                mirrored_data.push_row(row.iter().map(ToOwned::to_owned).rev());
             }
 
             out.insert(layer_name.to_owned(), mirrored_data);
@@ -307,34 +323,19 @@ impl TRRBTPattern {
         Self(out)
     }
 
-    /// Mirrows the rows of a pattern into a new one. If `centered` is true, the last row will not
-    /// be duplicated.
-    ///
-    /// ex:
-    ///     centered: false
-    ///     - x / y => x / y / y / x
-    ///     centered: true
-    ///     - x / y => x / y / x
-    pub fn row_mirror(&self, centered: bool) -> Self {
+    pub fn flipped(&self) -> Self {
         let mut out = LayersAndPatterns::new();
+
         for (layer_name, data) in self.0.iter() {
-            let mut mirrored_data = TooDee::with_capacity(
-                (data.num_rows() * 2 - if centered { 1 } else { 0 }) * data.num_cols(),
-            );
+            let mut mirrored_data = TooDee::with_capacity(data.num_cols() * data.num_rows());
 
-            let rows = data.rows().chain({
-                let mut rows = data.rows().rev();
-                if centered {
-                    let _axis_row = rows.next();
-                }
-                rows
-            });
-
-            for row in rows {
+            for row in data.rows().rev() {
                 mirrored_data.push_row(row.iter().map(ToOwned::to_owned));
             }
+
             out.insert(layer_name.to_owned(), mirrored_data);
         }
+
         Self(out)
     }
 

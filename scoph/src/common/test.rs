@@ -1,7 +1,6 @@
 use toodee::Coordinate;
 
 use super::*;
-use crate::prelude::*;
 use anyhow::Result;
 use pretty_assertions::assert_eq;
 
@@ -49,6 +48,21 @@ fn test_pattern_rewrite() -> Result<()> {
         )])
     );
 
+    Ok(())
+}
+
+#[test]
+fn test_pattern_rewrite_missing_on_src() -> Result<()> {
+    let mut dest = pattern::TRRBTPattern::from([("main", [["_"; 3]; 3]), ("other", [["_"; 3]; 3])]);
+    let other = pattern::TRRBTPattern::from([("main", [["P"]])]);
+    dest.rewrite_at(1, 1, &other)?;
+    assert_eq!(
+        dest,
+        TRRBTPattern::from([
+            ("main", [["_", "_", "_"], ["_", "P", "_"], ["_", "_", "_"],]),
+            ("other", [["_"; 3]; 3])
+        ])
+    );
     Ok(())
 }
 
@@ -174,6 +188,12 @@ fn test_swap_only_on_pattern_single_char_to_many_char() {
             ]
         )])
     );
+}
+
+#[test]
+fn test_replace_on_single_char() {
+    let og = TRRBTPattern::from([("main", [["O", "X", "O"], ["O", "X", "O"], ["O", "X", "O"]])]);
+    assert_eq!(og.replace_chars("X", "O"), TRRBTPattern::filled("O", 3, 3));
 }
 
 #[test]
@@ -320,39 +340,19 @@ fn test_append_colmuns_too_big() -> Result<()> {
 }
 
 #[test]
-fn test_row_mirror_not_centered() {
-    let pat = TRRBTPattern::from([("main", [["x", "x"], ["y", "y"]])]);
+fn test_mirrored() {
+    let pat = TRRBTPattern::from([("main", [["x", "y", "z"], ["x", "y", "z"]])]);
     assert_eq!(
-        pat.row_mirror(false),
-        TRRBTPattern::from([("main", [["x", "x"], ["y", "y"], ["y", "y"], ["x", "x"],])])
+        pat.mirrored(),
+        TRRBTPattern::from([("main", [["z", "y", "x"], ["z", "y", "x"]])])
     );
 }
 
 #[test]
-fn test_row_mirror_centered() {
-    let pat = TRRBTPattern::from([("main", [["x", "x"], ["y", "y"]])]);
+fn test_flipped() {
+    let pat = TRRBTPattern::from([("main", [["x", "y", "z"], ["a", "b", "c"]])]);
     assert_eq!(
-        pat.row_mirror(true),
-        TRRBTPattern::from([("main", [["x", "x"], ["y", "y"], ["x", "x"],])])
-    );
-}
-
-#[test]
-fn test_col_mirror_not_centered() {
-    let pat = TRRBTPattern::from([("main", [["x", "y"], ["x", "y"]])]);
-
-    assert_eq!(
-        pat.col_mirror(false),
-        TRRBTPattern::from([("main", [["x", "y", "y", "x"], ["x", "y", "y", "x"],])])
-    );
-}
-
-#[test]
-fn test_col_mirror_centered() {
-    let pat = TRRBTPattern::from([("main", [["x", "y"], ["x", "y"]])]);
-
-    assert_eq!(
-        pat.col_mirror(true),
-        TRRBTPattern::from([("main", [["x", "y", "x"], ["x", "y", "x"],])])
+        pat.flipped(),
+        TRRBTPattern::from([("main", [["a", "b", "c"], ["x", "y", "z"]])])
     );
 }
