@@ -1,7 +1,6 @@
 use toodee::Coordinate;
 
 use super::*;
-use crate::prelude::*;
 use anyhow::Result;
 use pretty_assertions::assert_eq;
 
@@ -49,6 +48,21 @@ fn test_pattern_rewrite() -> Result<()> {
         )])
     );
 
+    Ok(())
+}
+
+#[test]
+fn test_pattern_rewrite_missing_on_src() -> Result<()> {
+    let mut dest = pattern::TRRBTPattern::from([("main", [["_"; 3]; 3]), ("other", [["_"; 3]; 3])]);
+    let other = pattern::TRRBTPattern::from([("main", [["P"]])]);
+    dest.rewrite_at(1, 1, &other)?;
+    assert_eq!(
+        dest,
+        TRRBTPattern::from([
+            ("main", [["_", "_", "_"], ["_", "P", "_"], ["_", "_", "_"],]),
+            ("other", [["_"; 3]; 3])
+        ])
+    );
     Ok(())
 }
 

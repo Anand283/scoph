@@ -52,6 +52,10 @@ impl TRRBTPattern {
         })
     }
 
+    pub fn has_layer(&self, layer_name: &str) -> bool {
+        self.0.contains_key(layer_name)
+    }
+
     /// Gets the size of patterns with their associated layers
     pub fn pattern_size(&self) -> (usize, usize) {
         self.0
@@ -105,7 +109,7 @@ impl TRRBTPattern {
         assert!(sw >= ow);
         assert!(sh >= oh);
 
-        for (layer_name, layer_data) in self.0.iter_mut() {
+        for (layer_name, layer_data) in self.0.iter_mut().filter(|(ln, _)| other.has_layer(ln)) {
             let other_data = other
                 .0
                 .get(layer_name)
