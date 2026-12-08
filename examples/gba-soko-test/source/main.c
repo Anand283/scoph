@@ -10,6 +10,8 @@
 
 #include "scoph.h"    
 #include "game_bin.h"
+#include <gba_dma.h>
+#include "tileset.h"
 
 #define BUILD_NUM 3
 
@@ -17,21 +19,117 @@
 ScophIntrp *ttt;
 ScophPlayerChoices player_choices;
 
+static const char *scoph_err_name(ScophError code) {
+  static const char *names[] = {
+    "Ok", "BadJson", "LoadFailed", "MissingChild",
+    "MissingLayerOnSrc", "MissingLayerOnDest", "MissingNodeId",
+    "NoOutcome", "AlreadyStarted", "HasntStarted", "BadLink",
+    "BadPlayerChild", "NoChoices", "BadChoice"
+  };
+  int idx = (int)code;
+  if (idx >= 0 && idx < (int)(sizeof(names) / sizeof(names[0]))) {
+    return names[idx];
+  }
+  return "Unknown";
+}
+
+static void scoph_diagnose_err(const ScophIntrp *intrp, int line, ScophError code) {
+  const char *tmp = NULL;
+  ScophError b_main = scoph_get_board_cell(intrp, "main", &tmp, 0, 0);
+  ScophError b_trgt = scoph_get_board_cell(intrp, "trgt", &tmp, 0, 0);
+  ScophError b_fake = scoph_get_board_cell(intrp, "__none__", &tmp, 0, 0);
+
+  iprintf("\x1b[1;1H\x1b[KErr(%d): %d %s", line, (int)code, scoph_err_name(code));
+  iprintf("\x1b[2;1H\x1b[Kbrd m:%d t:%d miss:%d",
+          (int)b_main, (int)b_trgt, (int)b_fake);
+}
+
 #define TRY(s)                                                                 \
   do {                                                                         \
-    ScophError code = s;                                                       \
+    ScophError code = (s);                                                     \
     if (code) {                                                                \
-                                                                               \
-      iprintf("\x1b[1;1HErr(%d): code %d\n", __LINE__, (int)code);             \
+      scoph_diagnose_err(ttt, __LINE__, code);                                 \
       scoph_intrp_free(&ttt);                                                  \
       while (1) { VBlankIntrWait(); }                                          \
     }                                                                          \
-  } while (0);
+  } while (0)
+// #define TRY(s)                                                                 \
+//   do {                                                                         \
+//     ScophError code = s;                                                       \
+//     if (code) {                                                                \
+//                                                                                \
+//       iprintf("\x1b[1;1HErr(%d): code %d\n", __LINE__, (int)code);             \
+//       scoph_intrp_free(&ttt);                                                  \
+//       while (1) { VBlankIntrWait(); }                                          \
+//     }                                                                          \
+//   } while (0);
 
   void draw_move(const char *content, unsigned int x, unsigned int y) {
 	unsigned int row = 6 + y;
 	unsigned int col = 5 + (x * 2);
 	iprintf("\x1b[%u;%uH%s", row, col, content);
+}
+
+#define MAP_BG1 ((u16 *)MAP_BASE_ADR(28))
+#define MAP_BG2 ((u16 *)MAP_BASE_ADR(29))
+#define PAL_BANK 1
+
+static void gfx_init(void){
+  dmaCopy(tilesetPal, &BG_PALETTE[PAL_BANK * 16],tilesetPalLen);
+
+  dmaCopy(tilesetTiles, CHAR_BASE_ADR(1), tilesetTilesLen);
+
+  for(int i=0;i<32 *32; i++){
+    MAP_BG1[i] =0;
+    MAP_BG2[i]=0;
+  }
+
+    REG_BG1CNT = BG_PRIORITY(2) | CHAR_BASE(1) | SCREEN_BASE(28) | BG_16_COLOR | BG_SIZE_0;
+    REG_BG2CNT = BG_PRIORITY(1) | CHAR_BASE(1) | SCREEN_BASE(29) | BG_16_COLOR | BG_SIZE_0;
+    REG_DISPCNT = MODE_0 | BG0_ON | BG1_ON | BG2_ON;
+  
+
+}
+
+typedef enum {
+  SPR_EMPTY  = 0, 
+  SPR_PLAYER = 1, 
+  SPR_BOX    = 2, 
+  SPR_WALL   = 3, 
+  SPR_GOAL   = 4, 
+  SPR_LAND   = 5, 
+} SpriteId;
+
+typedef struct {
+    const char *scoph_layer;
+    const char *scoph_tile;
+    u8          bg_layer;   
+    SpriteId    sprite;
+} TileRule;
+
+typedef struct {
+    const TileRule *rules;
+    int             num_rules;
+    int             offset_x; 
+    int             offset_y;
+} GameTheme;
+
+static void draw_metatile(u16 *map,int tx,int ty,SpriteId spr){
+  if(tx<0 || tx>=16 ||ty<0 || ty>=16){
+    return;
+  }
+
+  u16 attr = (u16)(PAL_BANK << 12);
+  u16 base = (u16)(spr*4);
+  int x =tx*2;
+  int y = ty*2;
+
+  map[(y+0)*32 +(x+0)]= attr | (base + 0);
+  map[(y+0)*32 +(x+1)]= attr | (base + 1);
+  map[(y+1)*32 +(x+0)]= attr | (base + 2);
+  map[(y+1)*32 +(x+1)]= attr | (base + 3);
+
+
 }
 
 static void render_current_board(ScophIntrp *intrp, const char *layer) {
@@ -45,6 +143,64 @@ static void render_current_board(ScophIntrp *intrp, const char *layer) {
 			draw_move(content ? content : "?", x, y);
 		}
 	}
+}
+
+static void draw_tile(u16 *map, int tx, int ty, SpriteId spr) {
+  if (tx < 0 || tx >= 32 || ty < 0 || ty >= 32) {
+    return;
+  }
+  map[ty * 32 + tx] = (u16)((PAL_BANK << 12) | spr);
+}
+
+static const TileRule SOKOBAN_RULES[] = {
+  // scoph_layer, scoph_tile, bg_layer, sprite
+  { "main",       ".",        1,        SPR_EMPTY  }, 
+  { "main",       "_",        1,        SPR_LAND   },
+  //{ "main",       "X",        1,        SPR_EMPTY  },
+  { "main",       "X",        2,        SPR_WALL   },
+  { "main",       "@",        2,        SPR_BOX    },
+  { "main",       "P",        2,        SPR_PLAYER },
+  { "trgt",       "O",        1,        SPR_GOAL   }, 
+};
+
+static const GameTheme SOKOBAN_THEME = {
+    .rules     = SOKOBAN_RULES,
+    .num_rules = (int)(sizeof(SOKOBAN_RULES) / sizeof(SOKOBAN_RULES[0])),
+    .offset_x  = 5,
+    .offset_y  = 5, 
+};
+
+static void render_board_themed(ScophIntrp *intrp, const GameTheme *theme) {
+    unsigned int board_cellw = 0, board_cellh = 0;
+    TRY(scoph_board_size(intrp, &board_cellw, &board_cellh));
+
+    for (unsigned int y = 0; y < board_cellh; ++y) {
+        for (unsigned int x = 0; x < board_cellw; ++x) {
+            int tx = theme->offset_x + (int)x;
+            int ty = theme->offset_y + (int)y;
+
+            draw_tile(MAP_BG1, tx, ty, SPR_LAND);
+            draw_tile(MAP_BG2, tx, ty, SPR_EMPTY);
+
+            const char *last_layer = NULL;
+            const char *content = NULL;
+
+            for (int r = 0; r < theme->num_rules; ++r) {
+                const TileRule *rule = &theme->rules[r];
+
+                if (!last_layer || strcmp(last_layer, rule->scoph_layer) != 0) {
+                    content = NULL;
+                    TRY(scoph_get_board_cell(intrp, rule->scoph_layer, &content, x, y));
+                    last_layer = rule->scoph_layer;
+                }
+
+                if (content && strcmp(content, rule->scoph_tile) == 0) {
+                    u16 *target_map = (rule->bg_layer == 1) ? MAP_BG1 : MAP_BG2;
+                    draw_tile(target_map, tx, ty, rule->sprite);
+                }
+            }
+        }
+    }
 }
 
 static bool find_player_pos(ScophIntrp *intrp, unsigned int *px, unsigned int *py) {
@@ -89,6 +245,16 @@ static bool cell_is(ScophIntrp *intrp, int x, int y, const char *val) {
   return c != NULL && strcmp(c, val) == 0;
 }
 
+static bool can_move_rd(ScophIntrp *intrp, int px, int py, int dx, int dy) {
+  if (cell_is(intrp, px + dx, py + dy, "_")) {
+    return true;
+  }
+  if (cell_is(intrp, px + dx, py + dy, "@") && cell_is(intrp, px + 2 * dx, py + 2 * dy, "_")) {
+    return true;
+  }
+  return false;
+}
+
 static int rd_rank(ScophIntrp *intrp, int px, int py, int dx, int dy) {
   int dir_bit = (dy == 1) ? 1 : 0; // 0 = Right, 1 = Down
   if (cell_is(intrp, px + dx, py + dy, "_"))
@@ -108,6 +274,32 @@ static int rd_rank(ScophIntrp *intrp, int px, int py, int dx, int dy) {
   return -1;
 }
 
+static void debug_goals(ScophIntrp *intrp, unsigned int px, unsigned int py) {
+  unsigned int w = 0, h = 0, goals_left = 0, boxes_on_goal = 0;
+  TRY(scoph_board_size(intrp, &w, &h));
+
+  for (unsigned int y = 0; y < h; ++y) {
+    for (unsigned int x = 0; x < w; ++x) {
+      const char *m = NULL, *t = NULL;
+      TRY(scoph_get_board_cell(intrp, "main", &m, x, y));
+      TRY(scoph_get_board_cell(intrp, "trgt", &t, x, y));
+      if (t && strcmp(t, "O") == 0) {
+        goals_left++;
+        if (m && strcmp(m, "@") == 0) {
+          boxes_on_goal++;
+        }
+      }
+    }
+  }
+
+  const char *pm = NULL, *pt = NULL;
+  TRY(scoph_get_board_cell(intrp, "main", &pm, px, py));
+  TRY(scoph_get_board_cell(intrp, "trgt", &pt, px, py));
+
+  iprintf("\x1b[4;1H\x1b[K4)P:%s/%s O:%u OK:%u/6",
+          pm ? pm : "?", pt ? pt : "?", goals_left, boxes_on_goal);
+}
+
 //---------------------------------------------------------------------------------
 // Program entry point
 //---------------------------------------------------------------------------------
@@ -122,6 +314,7 @@ int main(void) {
 	irqEnable(IRQ_VBLANK);
 
 	consoleDemoInit();
+  gfx_init();
 	iprintf("\x1b[19;26H#%d", BUILD_NUM);
 
     TRY(scoph_intrp_load_json(&ttt, (const char *)game_bin));
@@ -183,7 +376,8 @@ if(!game_over) {
 	step_count++;
 
 	//iprintf("\x1b[2;1HStep:%u Res:%d   \n", step_count, (int)res);
-	render_current_board(ttt, "main");
+	//render_current_board(ttt, "main");
+  render_board_themed(ttt, &SOKOBAN_THEME);
 if (res == WaitingForChoice) {
   TRY(scoph_intrp_check_choices(ttt, &player_choices));
   print_choices_row(1, "1)ALL"); 
@@ -255,20 +449,29 @@ else if( res == WaitingForChoice){
 
     if (dx < 0 || dy < 0) {
       // Left or Up: 1 tile away for walk, 2 tiles away for push
-      int dist = cell_is(ttt, (int)px + dx, (int)py + dy, "b") ? 2 : 1;
+      int dist = cell_is(ttt, (int)px + dx, (int)py + dy, "@") ? 2 : 1;
       target_x = (unsigned int)((int)px + dist * dx);
       target_y = (unsigned int)((int)py + dist * dy);
     } else {
       // Right or Down: both anchor at (px, py); use board rank to pick 1st vs 2nd
-      int rank_r = rd_rank(ttt, (int)px, (int)py, 1, 0);
-      int rank_d = rd_rank(ttt, (int)px, (int)py, 0, 1);
-      if (dx == 1) {
-        if (rank_r < 0) valid_move = false;
-        else target_occ = (rank_d >= 0 && rank_d < rank_r) ? 1 : 0;
-      } else {
-        if (rank_d < 0) valid_move = false;
-        else target_occ = (rank_r >= 0 && rank_r < rank_d) ? 1 : 0;
-      }
+      // int rank_r = rd_rank(ttt, (int)px, (int)py, 1, 0);
+      // int rank_d = rd_rank(ttt, (int)px, (int)py, 0, 1);
+      // if (dx == 1) {
+      //   if (rank_r < 0) valid_move = false;
+      //   else target_occ = (rank_d >= 0 && rank_d < rank_r) ? 1 : 0;
+      // } else {
+      //   if (rank_d < 0) valid_move = false;
+      //   else target_occ = (rank_r >= 0 && rank_r < rank_d) ? 1 : 0;
+      // }
+  bool can_r = can_move_rd(ttt, (int)px, (int)py, 1, 0);
+  bool can_d = can_move_rd(ttt, (int)px, (int)py, 0, 1);
+  if (dx == 1) {
+    if (!can_r) valid_move = false;
+    else target_occ = 0;
+  } else {
+    if (!can_d) valid_move = false;
+    else target_occ = can_r ? 1 : 0;
+  }
     }
 
     unsigned int count = scoph_choices_count(player_choices);
@@ -296,16 +499,15 @@ else if( res == WaitingForChoice){
 		if (submitted) {
     TRY(scoph_intrp_step(ttt, &res));
     step_count++;
-    render_current_board(ttt, "main");
-
-    // +++ ADDED (Debug #2): button pressed & where 'p' actually landed +++
+    //render_current_board(ttt, "main");
+      render_board_themed(ttt, &SOKOBAN_THEME);
     unsigned int nx = 99, ny = 99;
     find_player_pos(ttt, &nx, &ny);
     iprintf("\x1b[2;1H\x1b[K2)B:%s (%u,%u)->(%u,%u)", btn, px, py, nx, ny);
+    debug_goals(ttt, nx, ny);
 
     if (res == WaitingForChoice) {
       TRY(scoph_intrp_check_choices(ttt, &player_choices));
-      // +++ ADDED (Debug #3): all possible coords for the new location +++
       print_choices_row(3, "3)NEW");
     }
   }
@@ -314,13 +516,14 @@ else if( res == WaitingForChoice){
 
 }
 
-if (res == Finished) {
+if (res == Finished && !game_over) {
+  game_over = true;
   ScophOutcome out;
   ScophError oerr = scoph_get_outcome(ttt, &out);
   if (oerr == Ok) {
-    iprintf("OUTCOME: type=%d pid=%s\n", (int)out.outcome, out.player_id ? out.player_id : "null");
+    iprintf("\x1b[18;1HOUTCOME: type=%d pid=%s\n", (int)out.outcome, out.player_id ? out.player_id : "null");
   } else {
-    iprintf("NO OUTCOME: err=%d\n", (int)oerr);
+    iprintf("\x1b[18;1HNO OUTCOME: err=%d\n", (int)oerr);
   }
 }
 //iprintf("\x1b[3;1HFinished in %u steps\n", step_count);

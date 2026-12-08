@@ -6,7 +6,7 @@
 extern const uint8_t game_bin[];
 extern const uint8_t game_bin_end[];
 #if __cplusplus >= 201103L
-static constexpr size_t game_bin_size=6587;
+static constexpr size_t game_bin_size=2861;
 #else
-static const size_t game_bin_size=6587;
+static const size_t game_bin_size=2861;
 #endif
