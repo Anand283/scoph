@@ -553,11 +553,6 @@ impl Frame {
         let tree = self.source.tree();
 
         // navigate backwards up the tree to collect all possible rewrites our branch is under
-<<<<<<< HEAD
-        //println!("Transforms list: {:?}", transforms_list);
-
-=======
->>>>>>> upstream/master
         for child in tree.get_node_neighbors(self.source_index()) {
             self.transform_player_rewrites(
                 board,
@@ -592,17 +587,8 @@ impl Frame {
 
                         let old = transformed;
                         transformed = transform.apply(&old).unwrap();
-<<<<<<< HEAD
-                        // println!(
-                        //     "Applied transform: ({:?})({:?}) -> {:?}",
-                        //     transform, old, transformed
-                        // );
                     }
-                    //println!("");
-=======
-                    }
->>>>>>> upstream/master
-
+                
                     let N::Rewrite { lhs, rhs } = transformed else {
                         unreachable!();
                     };
