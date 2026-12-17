@@ -1,4 +1,4 @@
-use crate::common::NodeIndex;
+use crate::{common::NodeIndex, interpreter::Outcome};
 use core::ffi::CStr;
 
 use crate::{
@@ -17,14 +17,19 @@ pub trait Capabilities {
     fn can_stack_trace() -> bool {
         false
     }
+    fn can_accept_outcome() -> bool {
+        false
+    }
 }
 
 /// Represents that the interpreter doesn't need to do anything with the visitor.
+#[allow(dead_code)]
 #[derive(Default)]
 pub struct Bare;
 impl Capabilities for Bare {}
 
 /// For visitors that only want to view the board and nothing else.
+#[allow(dead_code)]
 #[derive(Default)]
 pub struct ViewBoardOnly;
 impl Capabilities for ViewBoardOnly {
@@ -34,6 +39,7 @@ impl Capabilities for ViewBoardOnly {
 }
 
 #[derive(Default)]
+#[allow(dead_code)]
 pub struct StackTraceOnly;
 impl Capabilities for StackTraceOnly {
     fn can_stack_trace() -> bool {
@@ -43,6 +49,7 @@ impl Capabilities for StackTraceOnly {
 
 /// Does everything that a visitor can do during the lifecycle of the interpreter. This is the
 /// default choice for when an interpreter steps or runs.
+#[allow(dead_code)]
 #[derive(Default)]
 pub struct Full;
 impl Capabilities for Full {
@@ -53,7 +60,25 @@ impl Capabilities for Full {
     fn can_stack_trace() -> bool {
         true
     }
+
+    fn can_accept_outcome() -> bool {
+        true
+    }
 }
+
+#[allow(dead_code)]
+#[derive(Default)]
+pub struct ViewAndAccept;
+impl Capabilities for ViewAndAccept {
+    fn can_view_board() -> bool {
+        true
+    }
+
+    fn can_accept_outcome() -> bool {
+        true
+    }
+}
+
 
 pub type StackFrameInfo = (NodeIndex, u32);
 
@@ -137,13 +162,26 @@ pub trait Visitor {
             println!("PID:({:?}) {:?}", player_id, choices);
         }
     }
+
+    fn accept_outcome(&mut self, outcome: Option<&Outcome>) {
+        #[cfg(feature = "std")]
+        {
+            if let Some(outcome) = outcome {
+                println!("Game had outcome: {:?}", outcome);
+            } else {
+                println!("Game ended in a stalemate");
+            }
+        }
+    }
 }
 
 /// Default visitor that prints to stdout
+#[allow(dead_code)]
 pub struct Printer;
 impl Visitor for Printer {}
 
 // Dummy visitor that doesn't do anything
+#[allow(dead_code)]
 pub struct Dummy;
 impl Visitor for Dummy {
     fn startup(&mut self, _tree_name: &CStr, _tree_description: &CStr) {}

@@ -18,6 +18,7 @@ use serde_json::json;
 pub mod loops;
 pub mod player_choices;
 pub mod transforms;
+pub mod dynamic_vs_static;
 
 struct Comparer {
     expected_name: String,
@@ -77,4 +78,3 @@ impl Visitor for Chooser {
     }
 }
 
-use crate::prelude::*;
