@@ -2,6 +2,7 @@
 // include specs with your statistics!
 
 use core::ffi::CStr;
+use core::fmt::Display;
 use core::time::Duration;
 use std::time::Instant;
 
@@ -14,7 +15,7 @@ use pretty_assertions::assert_eq;
 
 #[derive(Debug)]
 struct TimeTester {
-    ticks: u16,
+    steps: u16,
     start: Instant,
     end: Instant,
 }
@@ -22,7 +23,7 @@ struct TimeTester {
 impl Default for TimeTester {
     fn default() -> Self {
         Self {
-            ticks: 0,
+            steps: 0,
             start: Instant::now(),
             end: Instant::now(),
         }
@@ -35,7 +36,7 @@ impl Visitor for TimeTester {
     }
 
     fn view_board(&mut self, _board: &TRRBTPattern) {
-        self.ticks += 1;
+        self.steps += 1;
     }
 
     fn accept_outcome(&mut self, _outcome: Option<&Outcome>) {
@@ -46,6 +47,95 @@ impl Visitor for TimeTester {
 impl TimeTester {
     fn time_taken(&self) -> Duration {
         self.end - self.start
+    }
+}
+
+struct DataSet {
+    dynamic: bool,
+    samples: Vec<TimeTester>,
+    node_count: usize,
+}
+
+#[allow(dead_code)]
+impl DataSet {
+    fn mean_steps(&self) -> f32 {
+        self.samples.iter().map(|tt| tt.steps as f32).sum::<f32>() / self.samples.len() as f32
+    }
+
+    fn min_steps(&self) -> u16 {
+        self.samples.iter().map(|tt| tt.steps).min().unwrap()
+    }
+
+    fn max_steps(&self) -> u16 {
+        self.samples.iter().map(|tt| tt.steps).max().unwrap()
+    }
+
+    fn stdev_steps(&self) -> f32 {
+        let mean = self.mean_steps();
+        let sample_size = self.samples.len() as f32;
+
+        let variance: f32 = self
+            .samples
+            .iter()
+            .map(|tt| {
+                let diff = mean - tt.steps as f32;
+                diff * diff
+            })
+            .sum::<f32>()
+            / sample_size;
+
+        variance.sqrt()
+    }
+
+    fn mean(&self) -> Duration {
+        self.samples
+            .iter()
+            .map(|tt| tt.time_taken())
+            .sum::<Duration>()
+            .div_f64(self.samples.len() as f64)
+    }
+
+    fn min(&self) -> Duration {
+        self.samples.iter().map(|tt| tt.time_taken()).min().unwrap()
+    }
+
+    fn max(&self) -> Duration {
+        self.samples.iter().map(|tt| tt.time_taken()).max().unwrap()
+    }
+
+    fn stdev(&self) -> u128 {
+        let mean = self.mean();
+        let sample_size = self.samples.len() as u32;
+
+        let variance: Duration = self
+            .samples
+            .iter()
+            .map(|tt| {
+                let diff = mean.abs_diff(tt.time_taken());
+
+                diff * diff.as_secs() as u32
+            })
+            .sum::<Duration>()
+            / sample_size;
+
+        variance.as_micros().isqrt()
+    }
+}
+
+impl Display for DataSet {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let label = if self.dynamic { "DYNAMIC" } else { "STATIC" };
+        write!(
+            f,
+            "{label} TIME: n={}, steps={}, node_count={}, time_mean={:?} time_min={:?} time_max={:?}  time_std={:?}",
+            self.samples.len(),
+            self.mean_steps(),
+            self.node_count,
+            self.mean(),
+            self.min(),
+            self.max(),
+            self.stdev()
+        )
     }
 }
 
@@ -64,53 +154,83 @@ fn load_dyn_and_st(test_name: &str) -> (BehaviorTree, BehaviorTree) {
 fn test_times(
     test_name: &str,
     expectation: impl Fn(&Interpreter),
-) -> ((Duration, u16), (Duration, u16)) {
+    times: u32,
+) -> (DataSet, DataSet) {
     println!("================ {test_name} ===============");
     let (d, s) = load_dyn_and_st(test_name);
+    let d_nc = d.graph().node_count();
+    let s_nc = s.graph().node_count();
 
-    let mut dtt = TimeTester::default();
-    let mut di = Interpreter::new(d);
-    di.run::<_, ViewAndAccept>(&mut dtt).unwrap();
-    expectation(&di);
+    let mut d_samples = Vec::new();
+    let mut s_samples = Vec::new();
+    for _ in 0..times {
+        let mut dtt = TimeTester::default();
+        let mut di = Interpreter::new(d.clone());
+        di.run::<_, ViewAndAccept>(&mut dtt).unwrap();
+        expectation(&di);
+        d_samples.push(dtt);
 
-    let mut stt = TimeTester::default();
-    let mut si = Interpreter::new(s);
-    si.run::<_, ViewAndAccept>(&mut stt).unwrap();
-    expectation(&di);
+        let mut stt = TimeTester::default();
+        let mut si = Interpreter::new(s.clone());
+        si.run::<_, ViewAndAccept>(&mut stt).unwrap();
+        expectation(&di);
+        s_samples.push(stt);
+    }
 
-    ((dtt.time_taken(), dtt.ticks), (stt.time_taken(), stt.ticks))
+    (
+        DataSet {
+            dynamic: true,
+            samples: d_samples,
+            node_count: d_nc,
+        },
+        DataSet {
+            dynamic: false,
+            samples: s_samples,
+            node_count: s_nc,
+        },
+    )
 }
 
 fn x_won(i: &Interpreter) {
     assert_eq!(i.outcome(), Some(&Outcome::Win("X".into())))
 }
 
+const DEFAULT_SAMPLE_SIZE: u32 = 800;
+
 #[test]
 fn rw_slant() {
-    let ((dyn_time, dyn_ticks), (st_time, st_ticks)) = test_times("rw_slant", x_won);
-
-    println!("DYNAMIC TIME: {dyn_ticks} ticks, {:?}", dyn_time);
-    println!("STATIC TIME: {st_ticks} ticks, {:?}", st_time);
+    let (d, s) = test_times("rw_slant", x_won, DEFAULT_SAMPLE_SIZE);
+    println!("{}", d);
+    println!("{}", s);
 }
 
 #[test]
 fn rw_r90() {
-    let ((dyn_time, dyn_ticks), (st_time, st_ticks)) = test_times("rw_r90", x_won);
-
-    println!("DYNAMIC TIME: {dyn_ticks} ticks, {:?}", dyn_time);
-    println!("STATIC TIME: {st_ticks} ticks, {:?}", st_time);
+    let (d, s) = test_times("rw_r90", x_won, DEFAULT_SAMPLE_SIZE);
+    println!("{}", d);
+    println!("{}", s);
 }
 
 #[test]
 fn match_r90_slant() {
-    let ((dyn_time, dyn_ticks), (st_time, st_ticks)) = test_times("match_r90_slant", x_won);
-
-    println!("DYNAMIC TIME: {dyn_ticks} ticks, {:?}", dyn_time);
-    println!("STATIC TIME: {st_ticks} ticks, {:?}", st_time);
+    let (d, s) = test_times("match_r90_slant", x_won, DEFAULT_SAMPLE_SIZE);
+    println!("{}", d);
+    println!("{}", s);
 }
 
 #[test]
-fn all_dvs() {
-
+fn rw_group() {
+    let (d, s) = test_times("rw_group", x_won, DEFAULT_SAMPLE_SIZE);
+    println!("{}", d);
+    println!("{}", s);
 }
 
+#[test]
+fn replace_chars_alph() {
+    let (d, s) = test_times("replace_chars_alph", |_| (), DEFAULT_SAMPLE_SIZE);
+    println!("{}", d);
+    println!("{}", s);
+}
+
+// #[test]
+// fn all_dvs() {}

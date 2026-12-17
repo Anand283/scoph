@@ -1,0 +1,856 @@
+{
+    "name": "empty (from template)",
+    "desc": "",
+    "sprites": null,
+    "tree": {
+        "type": "order",
+        "children": [
+            {
+                "type": "set-board",
+                "pattern": {
+                    "main": [
+                        [
+                            "A",
+                            "B",
+                            "C",
+                            "D",
+                            "E"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "O",
+                            "Q",
+                            "S",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "O",
+                            "Q",
+                            "S",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "P",
+                            "Q",
+                            "S",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "P",
+                            "Q",
+                            "S",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "O",
+                            "R",
+                            "S",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "O",
+                            "R",
+                            "S",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "P",
+                            "R",
+                            "S",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "P",
+                            "R",
+                            "S",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "O",
+                            "Q",
+                            "T",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "O",
+                            "Q",
+                            "T",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "P",
+                            "Q",
+                            "T",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "P",
+                            "Q",
+                            "T",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "O",
+                            "R",
+                            "T",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "O",
+                            "R",
+                            "T",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "P",
+                            "R",
+                            "T",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "P",
+                            "R",
+                            "T",
+                            "U"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "O",
+                            "Q",
+                            "S",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "O",
+                            "Q",
+                            "S",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "P",
+                            "Q",
+                            "S",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "P",
+                            "Q",
+                            "S",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "O",
+                            "R",
+                            "S",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "O",
+                            "R",
+                            "S",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "P",
+                            "R",
+                            "S",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "P",
+                            "R",
+                            "S",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "O",
+                            "Q",
+                            "T",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "O",
+                            "Q",
+                            "T",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "P",
+                            "Q",
+                            "T",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "P",
+                            "Q",
+                            "T",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "O",
+                            "R",
+                            "T",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "O",
+                            "R",
+                            "T",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "M",
+                            "P",
+                            "R",
+                            "T",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            },
+            {
+                "type": "rewrite",
+                "button": "",
+                "lhs": {
+                    "main": [
+                        [
+                            "N",
+                            "P",
+                            "R",
+                            "T",
+                            "V"
+                        ]
+                    ]
+                },
+                "rhs": {
+                    "main": [
+                        [
+                            "X",
+                            "X",
+                            "X",
+                            "X",
+                            "X"
+                        ]
+                    ]
+                }
+            }
+        ]
+    }
+}

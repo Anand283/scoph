@@ -16,7 +16,7 @@ mod test;
 pub type NodeIndex = usize;
 type EdgeIndex = usize;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Node {
     action: NodeAction,
     info: Info,
@@ -24,15 +24,15 @@ struct Node {
     last: Option<EdgeIndex>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Edge {
     target: NodeIndex,
     next: Option<EdgeIndex>,
 }
 
 // from https://smallcultfollowing.com/babysteps/blog/2015/04/06/modeling-graphs-in-rust-using-vector-indices/
-#[derive(Default, Debug)]
-struct Graph {
+#[derive(Default, Debug, Clone)]
+pub(crate) struct Graph {
     nodes: Vec<Node>,
     edges: Vec<Edge>,
 }
@@ -67,6 +67,10 @@ impl Graph {
             current: first,
         }
     }
+
+    pub fn node_count(&self) -> usize {
+        self.nodes.len()
+    }
 }
 
 pub struct Successors<'graph> {
@@ -86,7 +90,7 @@ impl<'graph> Iterator for Successors<'graph> {
 
 /// An immutable structure that represents a TRRBT program.
 /// They can be deserialized a from json files.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct BehaviorTree {
     name: CString,
     desc: CString,
@@ -153,6 +157,10 @@ impl BehaviorTree {
     /// Gets the child of a node by index
     pub fn get_node_child(&self, node_index: NodeIndex, child: u32) -> Option<NodeIndex> {
         self.get_node_neighbors(node_index).nth(child as usize)
+    }
+
+    pub(crate) fn graph(&self) -> &Graph {
+        &self.tree
     }
 }
 
