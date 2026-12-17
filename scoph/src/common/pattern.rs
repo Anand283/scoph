@@ -1,6 +1,6 @@
 use alloc::collections::BTreeMap;
+use core::marker::PhantomData;
 use core::str::FromStr;
-use core::{alloc::Layout, marker::PhantomData};
 
 use crate::prelude::*;
 use itertools::Itertools;

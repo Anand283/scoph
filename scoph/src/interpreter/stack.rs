@@ -1,10 +1,5 @@
 use crate::prelude::*;
-use alloc::{
-    collections::{BTreeSet, VecDeque},
-    ffi::CString,
-    rc::Rc,
-    str::FromStr,
-};
+use alloc::{collections::BTreeSet, ffi::CString, rc::Rc, str::FromStr};
 use derive_more::Debug;
 use rand::{Rng, seq::IteratorRandom};
 

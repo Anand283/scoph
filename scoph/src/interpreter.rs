@@ -223,6 +223,8 @@ impl Interpreter {
         } else {
             // stack is empty
             if self.outcome.is_none() {
+                // NOTE: Dr. Cooper explained that stalemates are different than ties, which means
+                // we might need to rewrite some behavior (and in tests :-[)
                 self.outcome = Some(Outcome::Tie);
             }
             return Ok(Status::Finished);
@@ -306,7 +308,12 @@ impl Interpreter {
         loop {
             let status = self.step()?;
             match status {
-                Status::Finished => break,
+                Status::Finished => {
+                    if C::can_accept_outcome() {
+                        visitor.accept_outcome(self.outcome.as_ref());
+                    }
+                    break;
+                }
                 Status::WaitingForChoice => {
                     let Some((pid, matches)) = self.player_choices.as_ref() else {
                         unreachable!();

@@ -29,6 +29,9 @@ raylib-%: scoph build
 
 .PHONY: scoph scoph-test
 
+dvs:
+	cargo test dynamic_vs_static --manifest-path=scoph/Cargo.toml -- --nocapture --test-threads=1
+
 scoph: scoph-test
 	cbindgen -c scoph-ffi/cbindgen.toml  -o examples/include/scoph.h "scoph-ffi"
 	cargo build --manifest-path=scoph-ffi/Cargo.toml
